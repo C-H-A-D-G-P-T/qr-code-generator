@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+		<title>QR Code Generator</title>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+				-webkit-tap-highlight-color: transparent;
+			}
+
+			body {
+				font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+				background: #000000;
+				min-height: 100vh;
+				display: flex;
+				justify-content: center;
+				align-items: center;
+				padding: 20px;
+				background-image:
+					radial-gradient(ellipse at 20% 50%, rgba(100, 100, 255, 0.08) 0%, transparent 60%),
+					radial-gradient(ellipse at 80% 50%, rgba(255, 100, 200, 0.06) 0%, transparent 60%);
+			}
+
+			.container {
+				background: rgba(28, 28, 30, 0.92);
+				backdrop-filter: blur(40px) saturate(1.4);
+				-webkit-backdrop-filter: blur(40px) saturate(1.4);
+				border-radius: 34px;
+				padding: 32px 28px 36px;
+				box-shadow:
+					0 30px 80px rgba(0, 0, 0, 0.8),
+					0 0 0 0.5px rgba(255, 255, 255, 0.06) inset,
+					0 1px 0 rgba(255, 255, 255, 0.05) inset;
+				max-width: 420px;
+				width: 100%;
+				text-align: center;
+				border: 1px solid rgba(255, 255, 255, 0.06);
+				transition: all 0.3s ease;
+				position: relative;
+				overflow: hidden;
+			}
+
+			.container::before {
+				content: '';
+				position: absolute;
+				top: -50%;
+				left: -50%;
+				width: 200%;
+				height: 200%;
+				background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.03) 0%, transparent 60%);
+				pointer-events: none;
+				border-radius: 34px;
+			}
+
+			.header-icon {
+				font-size: 42px;
+				margin-bottom: 4px;
+				display: inline-block;
+				filter: drop-shadow(0 4px 12px rgba(100, 100, 255, 0.3));
+			}
+
+			h1 {
+				color: #ffffff;
+				margin-bottom: 4px;
+				font-size: 26px;
+				font-weight: 700;
+				letter-spacing: -0.5px;
+				background: linear-gradient(135deg, #ffffff 60%, rgba(255, 255, 255, 0.6));
+				-webkit-background-clip: text;
+				-webkit-text-fill-color: transparent;
+				background-clip: text;
+			}
+
+			.subtitle {
+				color: rgba(255, 255, 255, 0.4);
+				margin-bottom: 28px;
+				font-size: 14px;
+				font-weight: 400;
+				letter-spacing: 0.2px;
+			}
+
+			.input-group {
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+				margin-bottom: 20px;
+			}
+
+			textarea {
+				width: 100%;
+				padding: 16px 18px;
+				background: rgba(255, 255, 255, 0.06);
+				border: 1.5px solid rgba(255, 255, 255, 0.08);
+				border-radius: 14px;
+				font-size: 16px;
+				resize: vertical;
+				min-height: 56px;
+				transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+				font-family: inherit;
+				color: #ffffff;
+				font-weight: 400;
+				letter-spacing: -0.2px;
+				backdrop-filter: blur(10px);
+				-webkit-backdrop-filter: blur(10px);
+			}
+
+			textarea::placeholder {
+				color: rgba(255, 255, 255, 0.25);
+				font-weight: 400;
+			}
+
+			textarea:focus {
+				outline: none;
+				border-color: rgba(100, 120, 255, 0.5);
+				background: rgba(255, 255, 255, 0.08);
+				box-shadow: 0 0 0 4px rgba(100, 120, 255, 0.08);
+			}
+
+			textarea.error {
+				border-color: rgba(255, 69, 58, 0.5);
+				background: rgba(255, 69, 58, 0.08);
+				box-shadow: 0 0 0 4px rgba(255, 69, 58, 0.08);
+			}
+
+			.input-hint {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				font-size: 12px;
+				color: rgba(255, 255, 255, 0.25);
+				padding: 0 4px;
+			}
+
+			.input-hint .detected-type {
+				color: rgba(100, 200, 255, 0.5);
+				font-weight: 500;
+				font-size: 11px;
+				letter-spacing: 0.5px;
+				text-transform: uppercase;
+			}
+
+			.input-hint .detected-type.active {
+				color: rgba(52, 199, 89, 0.7);
+			}
+
+			.input-hint .char-count {
+				color: rgba(255, 255, 255, 0.15);
+				font-size: 11px;
+			}
+
+			.btn-generate {
+				background: linear-gradient(135deg, #5b7cff 0%, #7c5bff 100%);
+				color: white;
+				border: none;
+				padding: 16px 30px;
+				border-radius: 14px;
+				font-size: 17px;
+				font-weight: 600;
+				cursor: pointer;
+				transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+				letter-spacing: -0.2px;
+				box-shadow: 0 8px 24px rgba(91, 124, 255, 0.25);
+				position: relative;
+				overflow: hidden;
+			}
+
+			.btn-generate::before {
+				content: '';
+				position: absolute;
+				top: 0;
+				left: 0;
+				right: 0;
+				height: 50%;
+				background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, transparent 100%);
+				border-radius: 14px 14px 0 0;
+				pointer-events: none;
+			}
+
+			.btn-generate:hover {
+				transform: translateY(-2px) scale(1.01);
+				box-shadow: 0 12px 32px rgba(91, 124, 255, 0.35);
+			}
+
+			.btn-generate:active {
+				transform: translateY(0px) scale(0.98);
+				box-shadow: 0 4px 16px rgba(91, 124, 255, 0.2);
+			}
+
+			.btn-generate:disabled {
+				opacity: 0.4;
+				cursor: not-allowed;
+				transform: none !important;
+			}
+
+			.options {
+				margin: 20px 0 24px;
+				display: flex;
+				gap: 16px;
+				justify-content: center;
+				flex-wrap: wrap;
+			}
+
+			.option-group {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font-size: 14px;
+				color: rgba(255, 255, 255, 0.5);
+				font-weight: 400;
+				background: rgba(255, 255, 255, 0.04);
+				padding: 6px 14px 6px 16px;
+				border-radius: 12px;
+				border: 1px solid rgba(255, 255, 255, 0.05);
+				backdrop-filter: blur(10px);
+				-webkit-backdrop-filter: blur(10px);
+			}
+
+			.option-group label {
+				font-weight: 500;
+				color: rgba(255, 255, 255, 0.5);
+				font-size: 13px;
+				letter-spacing: 0.3px;
+			}
+
+			.option-group input[type='color'] {
+				width: 34px;
+				height: 34px;
+				border: 2px solid rgba(255, 255, 255, 0.08);
+				border-radius: 8px;
+				cursor: pointer;
+				padding: 2px;
+				background: transparent;
+			}
+
+			.option-group input[type='color']::-webkit-color-swatch-wrapper {
+				padding: 0;
+			}
+
+			.option-group input[type='color']::-webkit-color-swatch {
+				border: none;
+				border-radius: 6px;
+			}
+
+			.option-group input[type='number'] {
+				width: 56px;
+				padding: 6px 8px;
+				background: rgba(255, 255, 255, 0.04);
+				border: 1.5px solid rgba(255, 255, 255, 0.06);
+				border-radius: 8px;
+				font-size: 14px;
+				text-align: center;
+				color: #ffffff;
+				font-weight: 500;
+				transition: all 0.3s ease;
+			}
+
+			.option-group input[type='number']:focus {
+				outline: none;
+				border-color: rgba(100, 120, 255, 0.4);
+				background: rgba(255, 255, 255, 0.06);
+			}
+
+			.option-group input[type='number']::-webkit-inner-spin-button {
+				opacity: 0.5;
+			}
+
+			.qr-output {
+				margin: 24px 0 28px;
+				padding: 24px;
+				background: rgba(255, 255, 255, 0.03);
+				border-radius: 20px;
+				min-height: 220px;
+				display: flex;
+				justify-content: center;
+				align-items: center;
+				border: 1px solid rgba(255, 255, 255, 0.04);
+				position: relative;
+				transition: all 0.3s ease;
+			}
+
+			.qr-output::after {
+				content: '';
+				position: absolute;
+				inset: -1px;
+				border-radius: 20px;
+				padding: 1px;
+				background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), transparent 50%, rgba(255, 255, 255, 0.02));
+				-webkit-mask:
+					linear-gradient(#fff 0 0) content-box,
+					linear-gradient(#fff 0 0);
+				-webkit-mask-composite: xor;
+				mask-composite: exclude;
+				pointer-events: none;
+			}
+
+			#qrcode {
+				display: inline-block;
+				filter: drop-shadow(0 8px 32px rgba(0, 0, 0, 0.4));
+			}
+
+			#qrcode img,
+			#qrcode canvas {
+				max-width: 100%;
+				height: auto;
+				border-radius: 8px;
+			}
+
+			.placeholder-text {
+				color: rgba(255, 255, 255, 0.15);
+				font-size: 14px;
+				font-weight: 400;
+				letter-spacing: 0.2px;
+			}
+
+			.download-section {
+				display: flex;
+				gap: 10px;
+				justify-content: center;
+				flex-wrap: wrap;
+			}
+
+			.btn-download {
+				background: rgba(255, 255, 255, 0.06);
+				color: rgba(255, 255, 255, 0.85);
+				border: 1px solid rgba(255, 255, 255, 0.06);
+				padding: 13px 22px;
+				border-radius: 14px;
+				font-size: 15px;
+				font-weight: 500;
+				cursor: pointer;
+				transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+				flex: 1;
+				min-width: 110px;
+				backdrop-filter: blur(10px);
+				-webkit-backdrop-filter: blur(10px);
+				letter-spacing: -0.2px;
+				position: relative;
+				overflow: hidden;
+			}
+
+			.btn-download::before {
+				content: '';
+				position: absolute;
+				top: 0;
+				left: 0;
+				right: 0;
+				height: 50%;
+				background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 100%);
+				border-radius: 14px 14px 0 0;
+				pointer-events: none;
+			}
+
+			.btn-download:hover {
+				background: rgba(255, 255, 255, 0.1);
+				transform: translateY(-1px);
+				border-color: rgba(255, 255, 255, 0.1);
+			}
+
+			.btn-download:active {
+				transform: scale(0.97);
+			}
+
+			.btn-download.png {
+				background: rgba(52, 199, 89, 0.15);
+				border-color: rgba(52, 199, 89, 0.15);
+				color: #34c759;
+			}
+
+			.btn-download.png:hover {
+				background: rgba(52, 199, 89, 0.2);
+				border-color: rgba(52, 199, 89, 0.2);
+			}
+
+			.btn-download.svg {
+				background: rgba(90, 200, 250, 0.12);
+				border-color: rgba(90, 200, 250, 0.12);
+				color: #5ac8fa;
+			}
+
+			.btn-download.svg:hover {
+				background: rgba(90, 200, 250, 0.18);
+				border-color: rgba(90, 200, 250, 0.18);
+			}
+
+			.footer {
+				margin-top: 24px;
+				color: rgba(255, 255, 255, 0.15);
+				font-size: 12px;
+				font-weight: 400;
+				letter-spacing: 0.3px;
+			}
+
+			/* Toast */
+			#toast {
+				position: fixed;
+				bottom: 30px;
+				left: 50%;
+				transform: translateX(-50%) translateY(100px);
+				background: rgba(28, 28, 30, 0.92);
+				backdrop-filter: blur(20px);
+				-webkit-backdrop-filter: blur(20px);
+				color: white;
+				padding: 14px 28px;
+				border-radius: 14px;
+				font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+				font-size: 15px;
+				font-weight: 500;
+				border: 1px solid rgba(255, 255, 255, 0.06);
+				box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+				transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+				opacity: 0;
+				pointer-events: none;
+				z-index: 999;
+				letter-spacing: -0.2px;
+				max-width: 90%;
+			}
+
+			#toast.show {
+				opacity: 1;
+				transform: translateX(-50%) translateY(0);
+			}
+
+			#toast.error {
+				background: rgba(255, 69, 58, 0.92);
+				border-color: rgba(255, 69, 58, 0.3);
+			}
+
+			#toast.success {
+				background: rgba(52, 199, 89, 0.92);
+				border-color: rgba(52, 199, 89, 0.3);
+			}
+
+			/* Scrollbar */
+			textarea::-webkit-scrollbar {
+				width: 4px;
+			}
+
+			textarea::-webkit-scrollbar-track {
+				background: transparent;
+			}
+
+			textarea::-webkit-scrollbar-thumb {
+				background: rgba(255, 255, 255, 0.15);
+				border-radius: 4px;
+			}
+
+			/* Animations */
+			@keyframes fadeIn {
+				from {
+					opacity: 0;
+					transform: scale(0.95);
+				}
+				to {
+					opacity: 1;
+					transform: scale(1);
+				}
+			}
+
+			@keyframes slideDown {
+				from {
+					opacity: 0;
+					transform: translateY(-10px);
+				}
+				to {
+					opacity: 1;
+					transform: translateY(0);
+				}
+			}
+
+			#qrcode canvas,
+			#qrcode img {
+				animation: fadeIn 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+			}
+
+			.detected-type {
+				animation: slideDown 0.3s ease;
+			}
+
+			/* Responsive */
+			@media (max-width: 480px) {
+				body {
+					padding: 12px;
+					align-items: flex-start;
+					padding-top: 40px;
+				}
+
+				.container {
+					padding: 24px 20px 28px;
+					border-radius: 28px;
+				}
+
+				h1 {
+					font-size: 22px;
+				}
+
+				.header-icon {
+					font-size: 34px;
+				}
+
+				.options {
+					flex-direction: row;
+					gap: 10px;
+				}
+
+				.option-group {
+					padding: 5px 10px 5px 12px;
+					font-size: 12px;
+				}
+
+				.option-group input[type='number'] {
+					width: 48px;
+					font-size: 12px;
+				}
+
+				.btn-download {
+					font-size: 13px;
+					padding: 12px 16px;
+					min-width: 80px;
+				}
+
+				.qr-output {
+					padding: 16px;
+					min-height: 180px;
+				}
+
+				.input-hint {
+					font-size: 10px;
+					flex-wrap: wrap;
+					gap: 4px;
+					justify-content: center;
+				}
+			}
+
+			@media (max-width: 380px) {
+				.options {
+					flex-direction: column;
+					align-items: stretch;
+				}
+
+				.option-group {
+					justify-content: center;
+				}
+			}
+
+			button:focus-visible,
+			textarea:focus-visible,
+			input:focus-visible {
+				outline: 2px solid rgba(100, 120, 255, 0.5);
+				outline-offset: 2px;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="container">
+			<div class="header-icon">✨</div>
+			<h1>QR Code Generator</h1>
+			<p class="subtitle">Enter any text, URL, or contact info</p>
+
+			<div class="input-group">
+				<textarea id="textInput" placeholder="Paste text or URL here..." spellcheck="false">https://example.com</textarea>
+				<div class="input-hint">
+					<span class="detected-type" id="detectedType">📝 Text</span>
+					<span class="char-count" id="charCount">0 characters</span>
+				</div>
+			</div>
+
+			<div class="options">
+				<div class="option-group">
+					<label>Color</label>
+					<input type="color" id="colorDark" value="#ffffff" />
+				</div>
+				<div class="option-group">
+					<label>Size</label>
+					<input type="number" id="size" value="220" min="100" max="500" step="10" />
+				</div>
+			</div>
+
+			<button class="btn-generate" id="generateBtn" onclick="generateQR()">⚡ Generate QR Code</button>
+
+			<div class="qr-output">
+				<div id="qrcode">
+					<span class="placeholder-text">Your QR code appears here</span>
+				</div>
+			</div>
+
+			<div class="download-section">
+				<button class="btn-download png" onclick="downloadPNG()">📥 PNG</button>
+				<button class="btn-download svg" onclick="downloadSVG()">📥 SVG</button>
+			</div>
+
+			<p class="footer">Made with ✦ • Instant • Private</p>
+		</div>
+
+		<div id="toast"></div>
+
+		<script>
+			let currentQR = null;
+
+			// Smart input detection
+			function detectInputType(text) {
+				if (!text || text.trim().length === 0) {
+					return { type: 'empty', label: '📝 Empty', valid: false };
+				}
+
+				const trimmed = text.trim();
+
+				// Check for valid URL
+				try {
+					const url = new URL(trimmed);
+					if (url.protocol === 'http:' || url.protocol === 'https:') {
+						return { type: 'url', label: '🔗 URL', valid: true };
+					}
+				} catch (e) {
+					// Not a valid URL
+				}
+
+				// Check if it looks like a URL (contains common TLDs)
+				const urlRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]\.[a-zA-Z]{2,}(\/.*)?$/;
+				if (urlRegex.test(trimmed)) {
+					return { type: 'url', label: '🔗 URL (no protocol)', valid: true };
+				}
+
+				// Check for email
+				const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+				if (emailRegex.test(trimmed)) {
+					return { type: 'email', label: '✉️ Email', valid: true };
+				}
+
+				// Check for phone number
+				const phoneRegex = /^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,4}[-\s\.]?[0-9]{1,9}$/;
+				if (phoneRegex.test(trimmed.replace(/\s/g, ''))) {
+					return { type: 'phone', label: '📱 Phone', valid: true };
+				}
+
+				// Check if it's a vCard or contact info
+				if (
+					trimmed.toLowerCase().includes('begin:vcard') ||
+					trimmed.toLowerCase().includes('fn:') ||
+					trimmed.toLowerCase().includes('tel:')
+				) {
+					return { type: 'vcard', label: '👤 Contact', valid: true };
+				}
+
+				// Check for WiFi config
+				if (trimmed.startsWith('WIFI:')) {
+					return { type: 'wifi', label: '📶 WiFi', valid: true };
+				}
+
+				// Check for geo location
+				if (trimmed.startsWith('geo:')) {
+					return { type: 'geo', label: '📍 Location', valid: true };
+				}
+
+				// Check for SMS
+				if (trimmed.startsWith('sms:')) {
+					return { type: 'sms', label: '💬 SMS', valid: true };
+				}
+
+				// Check for mailto
+				if (trimmed.startsWith('mailto:')) {
+					return { type: 'email', label: '✉️ Email', valid: true };
+				}
+
+				// Check if it contains any valid URL (extract and validate)
+				const urlMatch = trimmed.match(/https?:\/\/[^\s]+/);
+				if (urlMatch) {
+					try {
+						new URL(urlMatch[0]);
+						return { type: 'url', label: '🔗 URL found', valid: true };
+					} catch (e) {
+						// Invalid URL
+					}
+				}
+
+				// Plain text (always valid for QR)
+				if (trimmed.length > 0) {
+					return { type: 'text', label: '📝 Text', valid: true };
+				}
+
+				return { type: 'unknown', label: '❓ Unknown', valid: false };
+			}
+
+			function updateInputHint() {
+				const text = document.getElementById('textInput').value;
+				const detected = detectInputType(text);
+				const typeEl = document.getElementById('detectedType');
+				const countEl = document.getElementById('charCount');
+
+				countEl.textContent = `${text.length} characters`;
+
+				if (detected.valid) {
+					typeEl.textContent = detected.label;
+					typeEl.className = 'detected-type active';
+					document.getElementById('textInput').classList.remove('error');
+					document.getElementById('generateBtn').disabled = false;
+				} else {
+					typeEl.textContent = '⚠️ Invalid input';
+					typeEl.className = 'detected-type';
+					typeEl.style.color = 'rgba(255, 69, 58, 0.7)';
+					document.getElementById('textInput').classList.add('error');
+					document.getElementById('generateBtn').disabled = true;
+				}
+			}
+
+			function generateQR() {
+				const text = document.getElementById('textInput').value;
+				const detected = detectInputType(text);
+
+				if (!detected.valid || !text.trim()) {
+					showToast('⚠️ Please enter valid text or URL', 'error');
+					return;
+				}
+
+				const container = document.getElementById('qrcode');
+				const colorDark = document.getElementById('colorDark').value;
+				const size = parseInt(document.getElementById('size').value) || 220;
+
+				// Smart cleaning for URLs
+				let cleanText = text.trim();
+
+				// If it looks like a URL without protocol, add https://
+				const urlRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]\.[a-zA-Z]{2,}(\/.*)?$/;
+				if (urlRegex.test(cleanText)) {
+					cleanText = 'https://' + cleanText;
+				}
+
+				// If there's a URL hidden in text, extract it
+				const urlMatch = cleanText.match(/https?:\/\/[^\s]+/);
+				if (urlMatch && detected.type === 'text') {
+					// Only use the URL if it's clearly a URL in the text
+					const potentialUrl = urlMatch[0];
+					try {
+						new URL(potentialUrl);
+						cleanText = potentialUrl;
+					} catch (e) {
+						// Keep as is
+					}
+				}
+
+				// Fade out old QR
+				container.style.opacity = '0';
+				setTimeout(() => {
+					container.innerHTML = '';
+
+					try {
+						currentQR = new QRCode(container, {
+							text: cleanText,
+							width: size,
+							height: size,
+							colorDark: colorDark,
+							colorLight: 'transparent',
+							correctLevel: QRCode.CorrectLevel.H,
+						});
+
+						setTimeout(() => {
+							container.style.opacity = '1';
+						}, 50);
+
+						showToast(`✅ QR generated as ${detected.label}`, 'success');
+					} catch (error) {
+						showToast('❌ Error generating QR code', 'error');
+						container.innerHTML = `<span class="placeholder-text">Error generating QR</span>`;
+					}
+				}, 200);
+			}
+
+			function downloadPNG() {
+				const canvas = document.querySelector('#qrcode canvas');
+				if (!canvas) {
+					showToast('Please generate a QR code first', 'error');
+					return;
+				}
+
+				const tempCanvas = document.createElement('canvas');
+				tempCanvas.width = canvas.width;
+				tempCanvas.height = canvas.height;
+				const ctx = tempCanvas.getContext('2d');
+
+				ctx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
+				ctx.drawImage(canvas, 0, 0);
+
+				const link = document.createElement('a');
+				link.download = 'qr_code.png';
+				link.href = tempCanvas.toDataURL('image/png');
+				link.click();
+
+				showToast('✅ PNG downloaded', 'success');
+			}
+
+			function downloadSVG() {
+				const canvas = document.querySelector('#qrcode canvas');
+				if (!canvas) {
+					showToast('Please generate a QR code first', 'error');
+					return;
+				}
+
+				const width = canvas.width;
+				const height = canvas.height;
+				const colorDark = document.getElementById('colorDark').value;
+
+				const ctx = canvas.getContext('2d');
+				const imageData = ctx.getImageData(0, 0, width, height);
+				const data = imageData.data;
+
+				let moduleSize = 1;
+				for (let y = 0; y < height; y++) {
+					let found = false;
+					for (let x = 0; x < width; x++) {
+						const idx = (y * width + x) * 4;
+						if (data[idx] < 128) {
+							found = true;
+							break;
+						}
+					}
+					if (found) {
+						let size = 0;
+						for (let x = 0; x < width; x++) {
+							const idx = (y * width + x) * 4;
+							if (data[idx] < 128) {
+								size++;
+							} else {
+								break;
+							}
+						}
+						if (size > 0) {
+							moduleSize = size;
+							break;
+						}
+					}
+				}
+
+				const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+				svg.setAttribute('width', width);
+				svg.setAttribute('height', height);
+				svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+				svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+				for (let y = 0; y < height; y += moduleSize) {
+					for (let x = 0; x < width; x += moduleSize) {
+						const idx = (y * width + x) * 4;
+						if (data[idx] < 128) {
+							const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+							rect.setAttribute('x', x);
+							rect.setAttribute('y', y);
+							rect.setAttribute('width', moduleSize);
+							rect.setAttribute('height', moduleSize);
+							rect.setAttribute('fill', colorDark);
+							rect.setAttribute('shape-rendering', 'crispEdges');
+							svg.appendChild(rect);
+						}
+					}
+				}
+
+				const serializer = new XMLSerializer();
+				const svgString = serializer.serializeToString(svg);
+				const blob = new Blob([svgString], { type: 'image/svg+xml' });
+				const url = URL.createObjectURL(blob);
+
+				const link = document.createElement('a');
+				link.download = 'qr_code.svg';
+				link.href = url;
+				link.click();
+
+				URL.revokeObjectURL(url);
+				showToast('✅ SVG downloaded', 'success');
+			}
+
+			// Toast notification
+			function showToast(message, type = 'info') {
+				const toast = document.getElementById('toast');
+				toast.textContent = message;
+				toast.className = type;
+
+				// Force reflow
+				void toast.offsetWidth;
+
+				toast.classList.add('show');
+
+				clearTimeout(toast._timeout);
+				toast._timeout = setTimeout(() => {
+					toast.classList.remove('show');
+				}, 2500);
+			}
+
+			// Debounced auto-generate
+			let debounceTimer;
+
+			function autoGenerate() {
+				clearTimeout(debounceTimer);
+				updateInputHint();
+				debounceTimer = setTimeout(() => {
+					generateQR();
+				}, 500);
+			}
+
+			// Initialize
+			window.onload = function () {
+				updateInputHint();
+				generateQR();
+			};
+
+			// Event listeners
+			document.getElementById('textInput').addEventListener('input', autoGenerate);
+			document.getElementById('colorDark').addEventListener('input', generateQR);
+			document.getElementById('size').addEventListener('change', generateQR);
+
+			// Keyboard shortcut
+			document.getElementById('textInput').addEventListener('keydown', function (e) {
+				if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+					e.preventDefault();
+					generateQR();
+				}
+			});
+
+			// Detect paste events to clean URLs
+			document.getElementById('textInput').addEventListener('paste', function (e) {
+				setTimeout(updateInputHint, 10);
+			});
+		</script>
+	</body>
+</html>
