@@ -4,7 +4,7 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 		<title>QR Code Generator</title>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+		<script src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
 		<style>
 			* {
 				margin: 0;
@@ -31,12 +31,12 @@
 				backdrop-filter: blur(40px) saturate(1.4);
 				-webkit-backdrop-filter: blur(40px) saturate(1.4);
 				border-radius: 34px;
-				padding: 32px 28px 36px;
+				padding: 32px 32px 36px;
 				box-shadow:
 					0 30px 80px rgba(0, 0, 0, 0.8),
 					0 0 0 0.5px rgba(255, 255, 255, 0.06) inset,
 					0 1px 0 rgba(255, 255, 255, 0.05) inset;
-				max-width: 420px;
+				max-width: 520px;
 				width: 100%;
 				text-align: center;
 				border: 1px solid rgba(255, 255, 255, 0.06);
@@ -274,7 +274,7 @@
 				padding: 24px;
 				background: rgba(255, 255, 255, 0.03);
 				border-radius: 20px;
-				min-height: 220px;
+				min-height: 390px;
 				display: flex;
 				justify-content: center;
 				align-items: center;
@@ -576,11 +576,11 @@
 				</div>
 				<div class="option-group">
 					<label>Size</label>
-					<input type="number" id="size" value="220" min="100" max="500" step="10" />
+					<input type="number" id="size" value="390" min="100" max="500" step="10" />
 				</div>
 			</div>
 
-			<button class="btn-generate" id="generateBtn" onclick="generateQR()">⚡ Generate QR Code</button>
+			<button class="btn-generate" id="generateBtn">⚡ Generate QR Code</button>
 
 			<div class="qr-output">
 				<div id="qrcode">
@@ -589,8 +589,8 @@
 			</div>
 
 			<div class="download-section">
-				<button class="btn-download png" onclick="downloadPNG()">📥 PNG</button>
-				<button class="btn-download svg" onclick="downloadSVG()">📥 SVG</button>
+				<button class="btn-download png">📥 PNG</button>
+				<button class="btn-download svg">📥 SVG</button>
 			</div>
 
 			<p class="footer">Made with ✦ • Instant • Private</p>
@@ -598,329 +598,6 @@
 
 		<div id="toast"></div>
 
-		<script>
-			let currentQR = null;
-
-			// Smart input detection
-			function detectInputType(text) {
-				if (!text || text.trim().length === 0) {
-					return { type: 'empty', label: '📝 Empty', valid: false };
-				}
-
-				const trimmed = text.trim();
-
-				// Check for valid URL
-				try {
-					const url = new URL(trimmed);
-					if (url.protocol === 'http:' || url.protocol === 'https:') {
-						return { type: 'url', label: '🔗 URL', valid: true };
-					}
-				} catch (e) {
-					// Not a valid URL
-				}
-
-				// Check if it looks like a URL (contains common TLDs)
-				const urlRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]\.[a-zA-Z]{2,}(\/.*)?$/;
-				if (urlRegex.test(trimmed)) {
-					return { type: 'url', label: '🔗 URL (no protocol)', valid: true };
-				}
-
-				// Check for email
-				const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-				if (emailRegex.test(trimmed)) {
-					return { type: 'email', label: '✉️ Email', valid: true };
-				}
-
-				// Check for phone number
-				const phoneRegex = /^[\+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,4}[-\s\.]?[0-9]{1,9}$/;
-				if (phoneRegex.test(trimmed.replace(/\s/g, ''))) {
-					return { type: 'phone', label: '📱 Phone', valid: true };
-				}
-
-				// Check if it's a vCard or contact info
-				if (
-					trimmed.toLowerCase().includes('begin:vcard') ||
-					trimmed.toLowerCase().includes('fn:') ||
-					trimmed.toLowerCase().includes('tel:')
-				) {
-					return { type: 'vcard', label: '👤 Contact', valid: true };
-				}
-
-				// Check for WiFi config
-				if (trimmed.startsWith('WIFI:')) {
-					return { type: 'wifi', label: '📶 WiFi', valid: true };
-				}
-
-				// Check for geo location
-				if (trimmed.startsWith('geo:')) {
-					return { type: 'geo', label: '📍 Location', valid: true };
-				}
-
-				// Check for SMS
-				if (trimmed.startsWith('sms:')) {
-					return { type: 'sms', label: '💬 SMS', valid: true };
-				}
-
-				// Check for mailto
-				if (trimmed.startsWith('mailto:')) {
-					return { type: 'email', label: '✉️ Email', valid: true };
-				}
-
-				// Check if it contains any valid URL (extract and validate)
-				const urlMatch = trimmed.match(/https?:\/\/[^\s]+/);
-				if (urlMatch) {
-					try {
-						new URL(urlMatch[0]);
-						return { type: 'url', label: '🔗 URL found', valid: true };
-					} catch (e) {
-						// Invalid URL
-					}
-				}
-
-				// Plain text (always valid for QR)
-				if (trimmed.length > 0) {
-					return { type: 'text', label: '📝 Text', valid: true };
-				}
-
-				return { type: 'unknown', label: '❓ Unknown', valid: false };
-			}
-
-			function updateInputHint() {
-				const text = document.getElementById('textInput').value;
-				const detected = detectInputType(text);
-				const typeEl = document.getElementById('detectedType');
-				const countEl = document.getElementById('charCount');
-
-				countEl.textContent = `${text.length} characters`;
-
-				if (detected.valid) {
-					typeEl.textContent = detected.label;
-					typeEl.className = 'detected-type active';
-					document.getElementById('textInput').classList.remove('error');
-					document.getElementById('generateBtn').disabled = false;
-				} else {
-					typeEl.textContent = '⚠️ Invalid input';
-					typeEl.className = 'detected-type';
-					typeEl.style.color = 'rgba(255, 69, 58, 0.7)';
-					document.getElementById('textInput').classList.add('error');
-					document.getElementById('generateBtn').disabled = true;
-				}
-			}
-
-			function generateQR() {
-				const text = document.getElementById('textInput').value;
-				const detected = detectInputType(text);
-
-				if (!detected.valid || !text.trim()) {
-					showToast('⚠️ Please enter valid text or URL', 'error');
-					return;
-				}
-
-				const container = document.getElementById('qrcode');
-				const colorDark = document.getElementById('colorDark').value;
-				const size = parseInt(document.getElementById('size').value) || 220;
-
-				// Smart cleaning for URLs
-				let cleanText = text.trim();
-
-				// If it looks like a URL without protocol, add https://
-				const urlRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{1,61}[a-zA-Z0-9]\.[a-zA-Z]{2,}(\/.*)?$/;
-				if (urlRegex.test(cleanText)) {
-					cleanText = 'https://' + cleanText;
-				}
-
-				// If there's a URL hidden in text, extract it
-				const urlMatch = cleanText.match(/https?:\/\/[^\s]+/);
-				if (urlMatch && detected.type === 'text') {
-					// Only use the URL if it's clearly a URL in the text
-					const potentialUrl = urlMatch[0];
-					try {
-						new URL(potentialUrl);
-						cleanText = potentialUrl;
-					} catch (e) {
-						// Keep as is
-					}
-				}
-
-				// Fade out old QR
-				container.style.opacity = '0';
-				setTimeout(() => {
-					container.innerHTML = '';
-
-					try {
-						currentQR = new QRCode(container, {
-							text: cleanText,
-							width: size,
-							height: size,
-							colorDark: colorDark,
-							colorLight: 'transparent',
-							correctLevel: QRCode.CorrectLevel.H,
-						});
-
-						setTimeout(() => {
-							container.style.opacity = '1';
-						}, 50);
-
-						showToast(`✅ QR generated as ${detected.label}`, 'success');
-					} catch (error) {
-						showToast('❌ Error generating QR code', 'error');
-						container.innerHTML = `<span class="placeholder-text">Error generating QR</span>`;
-					}
-				}, 200);
-			}
-
-			function downloadPNG() {
-				const canvas = document.querySelector('#qrcode canvas');
-				if (!canvas) {
-					showToast('Please generate a QR code first', 'error');
-					return;
-				}
-
-				const tempCanvas = document.createElement('canvas');
-				tempCanvas.width = canvas.width;
-				tempCanvas.height = canvas.height;
-				const ctx = tempCanvas.getContext('2d');
-
-				ctx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
-				ctx.drawImage(canvas, 0, 0);
-
-				const link = document.createElement('a');
-				link.download = 'qr_code.png';
-				link.href = tempCanvas.toDataURL('image/png');
-				link.click();
-
-				showToast('✅ PNG downloaded', 'success');
-			}
-
-			function downloadSVG() {
-				const canvas = document.querySelector('#qrcode canvas');
-				if (!canvas) {
-					showToast('Please generate a QR code first', 'error');
-					return;
-				}
-
-				const width = canvas.width;
-				const height = canvas.height;
-				const colorDark = document.getElementById('colorDark').value;
-
-				const ctx = canvas.getContext('2d');
-				const imageData = ctx.getImageData(0, 0, width, height);
-				const data = imageData.data;
-
-				let moduleSize = 1;
-				for (let y = 0; y < height; y++) {
-					let found = false;
-					for (let x = 0; x < width; x++) {
-						const idx = (y * width + x) * 4;
-						if (data[idx] < 128) {
-							found = true;
-							break;
-						}
-					}
-					if (found) {
-						let size = 0;
-						for (let x = 0; x < width; x++) {
-							const idx = (y * width + x) * 4;
-							if (data[idx] < 128) {
-								size++;
-							} else {
-								break;
-							}
-						}
-						if (size > 0) {
-							moduleSize = size;
-							break;
-						}
-					}
-				}
-
-				const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-				svg.setAttribute('width', width);
-				svg.setAttribute('height', height);
-				svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-				svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-
-				for (let y = 0; y < height; y += moduleSize) {
-					for (let x = 0; x < width; x += moduleSize) {
-						const idx = (y * width + x) * 4;
-						if (data[idx] < 128) {
-							const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-							rect.setAttribute('x', x);
-							rect.setAttribute('y', y);
-							rect.setAttribute('width', moduleSize);
-							rect.setAttribute('height', moduleSize);
-							rect.setAttribute('fill', colorDark);
-							rect.setAttribute('shape-rendering', 'crispEdges');
-							svg.appendChild(rect);
-						}
-					}
-				}
-
-				const serializer = new XMLSerializer();
-				const svgString = serializer.serializeToString(svg);
-				const blob = new Blob([svgString], { type: 'image/svg+xml' });
-				const url = URL.createObjectURL(blob);
-
-				const link = document.createElement('a');
-				link.download = 'qr_code.svg';
-				link.href = url;
-				link.click();
-
-				URL.revokeObjectURL(url);
-				showToast('✅ SVG downloaded', 'success');
-			}
-
-			// Toast notification
-			function showToast(message, type = 'info') {
-				const toast = document.getElementById('toast');
-				toast.textContent = message;
-				toast.className = type;
-
-				// Force reflow
-				void toast.offsetWidth;
-
-				toast.classList.add('show');
-
-				clearTimeout(toast._timeout);
-				toast._timeout = setTimeout(() => {
-					toast.classList.remove('show');
-				}, 2500);
-			}
-
-			// Debounced auto-generate
-			let debounceTimer;
-
-			function autoGenerate() {
-				clearTimeout(debounceTimer);
-				updateInputHint();
-				debounceTimer = setTimeout(() => {
-					generateQR();
-				}, 500);
-			}
-
-			// Initialize
-			window.onload = function () {
-				updateInputHint();
-				generateQR();
-			};
-
-			// Event listeners
-			document.getElementById('textInput').addEventListener('input', autoGenerate);
-			document.getElementById('colorDark').addEventListener('input', generateQR);
-			document.getElementById('size').addEventListener('change', generateQR);
-
-			// Keyboard shortcut
-			document.getElementById('textInput').addEventListener('keydown', function (e) {
-				if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-					e.preventDefault();
-					generateQR();
-				}
-			});
-
-			// Detect paste events to clean URLs
-			document.getElementById('textInput').addEventListener('paste', function (e) {
-				setTimeout(updateInputHint, 10);
-			});
-		</script>
+		<script type="module" src="src/js/index.js"></script>
 	</body>
 </html>
